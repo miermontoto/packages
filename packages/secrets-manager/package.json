@@ -1,0 +1,44 @@
+{
+  "name": "@miermontoto/secrets-manager",
+  "version": "1.0.0",
+  "description": "Simple TypeScript wrapper for AWS Secrets Manager",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "rimraf dist && tsc",
+    "build:watch": "tsc --watch",
+    "prepublishOnly": "pnpm build"
+  },
+  "keywords": [
+    "aws",
+    "secrets-manager",
+    "typescript",
+    "wrapper",
+    "simple"
+  ],
+  "author": "Juan Mier",
+  "license": "CC BY-NC-ND 4.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miermontoto/packages.git"
+  },
+  "homepage": "https://github.com/miermontoto/packages#readme",
+  "bugs": {
+    "url": "https://github.com/miermontoto/packages/issues"
+  },
+  "files": ["dist"],
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.876.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.9.2"
+  }}
