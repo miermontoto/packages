@@ -42,9 +42,9 @@ importers:
 
   packages/config:
     dependencies:
-      '@aws-sdk/client-secrets-manager':
-        specifier: ^3.876.0
-        version: 3.896.0
+      '@miermontoto/secrets-manager':
+        specifier: workspace:*
+        version: link:../secrets-manager
     devDependencies:
       '@types/aws-lambda':
         specifier: ^8.10.145
@@ -171,6 +171,22 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.876.0
         version: 3.890.0
+    devDependencies:
+      '@types/node':
+        specifier: ^20.0.0
+        version: 20.19.16
+      rimraf:
+        specifier: ^6.0.1
+        version: 6.0.1
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.2
+
+  packages/secrets-manager:
+    dependencies:
+      '@aws-sdk/client-secrets-manager':
+        specifier: ^3.876.0
+        version: 3.896.0
     devDependencies:
       '@types/node':
         specifier: ^20.0.0

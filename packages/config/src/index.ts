@@ -1,18 +1,36 @@
-import { SecretsManager } from '@aws-sdk/client-secrets-manager';
+import { SecretsManagerWrapper } from '@miermontoto/secrets-manager';
+
+export interface ConfigGetOptions {
+  secretId?: string;
+}
 
 export class Config {
   private static instance: Config;
-  private readonly secretsManager?: SecretsManager;
-  private readonly secretsContainerName?: string;
+  private secretsManager?: SecretsManagerWrapper;
+  private defaultSecretId?: string;
 
   private constructor() {
     // solo inicializar secrets manager si AWS_SECRET_ID está definido
     if (process.env.AWS_SECRET_ID) {
-      this.secretsManager = new SecretsManager({});
-      this.secretsContainerName = process.env.AWS_SECRET_ID;
+      this.secretsManager = new SecretsManagerWrapper();
+      this.defaultSecretId = process.env.AWS_SECRET_ID;
     } else {
       console.warn('AWS_SECRET_ID is not defined. Config will only use environment variables.');
     }
+  }
+
+  // permite cambiar el secret id por defecto en runtime
+  public setSecretId(secretId: string): void {
+    this.defaultSecretId = secretId;
+    // inicializar secrets manager si no existe
+    if (!this.secretsManager) {
+      this.secretsManager = new SecretsManagerWrapper();
+    }
+  }
+
+  // resetea el secret id al valor original de AWS_SECRET_ID
+  public reset(): void {
+    this.defaultSecretId = process.env.AWS_SECRET_ID;
   }
 
   public static getInstance(): Config {
@@ -30,16 +48,18 @@ export class Config {
   }
 
   // sobrecarga: cuando se proporciona un valor por defecto, el resultado nunca será undefined
-  public async get(key: string, defaultValue: string): Promise<string>;
+  public async get(key: string, defaultValue: string, options?: ConfigGetOptions): Promise<string>;
   // sobrecarga: cuando no se proporciona valor por defecto, el resultado puede ser undefined
   public async get(
     key: string,
-    defaultValue?: string
+    defaultValue?: string,
+    options?: ConfigGetOptions
   ): Promise<string | undefined>;
   // implementación
   public async get(
     key: string,
-    defaultValue?: string
+    defaultValue?: string,
+    options?: ConfigGetOptions
   ): Promise<string | undefined> {
     // 1. intentar obtener el valor de variables de entorno
     const envValue = this.getSync(key);
@@ -47,10 +67,11 @@ export class Config {
       return envValue;
     }
 
-    // 2. intentar obtener el valor de Secrets Manager (solo si está configurado)
-    if (this.secretsManager) {
+    // 2. intentar obtener el valor de Secrets Manager
+    const secretId = options?.secretId ?? this.defaultSecretId;
+    if (secretId && this.secretsManager) {
       try {
-        const secretValue = await this.getSecretValue(key);
+        const secretValue = await this.secretsManager.getValue(secretId, key);
         if (secretValue) {
           return secretValue;
         }
@@ -62,30 +83,6 @@ export class Config {
 
     // 3. si no está en ninguno de los dos, devolver el valor por defecto
     return defaultValue;
-  }
-
-  private async getSecretValue(key: string): Promise<string | undefined> {
-    // verificar que secrets manager esté inicializado
-    if (!this.secretsManager || !this.secretsContainerName) {
-      return undefined;
-    }
-
-    try {
-      const data = await this.secretsManager.getSecretValue({
-        SecretId: this.secretsContainerName
-      });
-
-      if (data.SecretString) {
-        const secrets = JSON.parse(data.SecretString);
-        if (key in secrets) {
-          return secrets[key];
-        }
-      }
-    } catch (error) {
-      console.error(`Error retrieving ${key} from Secrets Manager:`, error);
-    }
-
-    return undefined;
   }
 }
 
